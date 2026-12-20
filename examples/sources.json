@@ -1,0 +1,16 @@
+{
+  "dataset": "demo-ledger",
+  "batch_id": "sales-20261219-r1",
+  "source": {
+    "kind": "sqlite",
+    "orders": "orders",
+    "customers": "customers",
+    "currency": "USD"
+  },
+  "reference": {
+    "kind": "sqlite",
+    "orders": "orders",
+    "customers": "customers",
+    "currency": "USD"
+  }
+}

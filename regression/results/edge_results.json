@@ -1,0 +1,111 @@
+{
+  "synthetic_differential": {
+    "cases": 1000,
+    "status": {
+      "blocked": 756,
+      "preview": 71,
+      "passed": 173
+    },
+    "mismatch_seeds": []
+  },
+  "synthetic_edge_probes": {
+    "trailing_order_id": {
+      "outcome": "blocked",
+      "rows": 2,
+      "samples": 1,
+      "reason": "Orders with blank, NULL, padded or non-NFC identifiers: 1.",
+      "ms": 0.33
+    },
+    "padded_region": {
+      "outcome": "blocked",
+      "rows": 2,
+      "samples": 1,
+      "reason": "Customer records with blank, NULL, padded or non-NFC fields: 1.",
+      "ms": 0.3
+    },
+    "unicode_equivalent_order_id": {
+      "outcome": "blocked",
+      "rows": 2,
+      "samples": 1,
+      "reason": "Orders with blank, NULL, padded or non-NFC identifiers: 1.",
+      "ms": 0.3
+    },
+    "unicode_equivalent_customer_id": {
+      "outcome": "blocked",
+      "rows": 0,
+      "samples": 2,
+      "reason": "Customer records with blank, NULL, padded or non-NFC fields: 1. Orders without a matching customer: 1.",
+      "ms": 0.24
+    },
+    "nonbreaking_space_customer_id": {
+      "outcome": "rejected",
+      "rows": null,
+      "samples": 0,
+      "reason": "Orders line 2 contains an unsafe or long field.",
+      "ms": 0.12
+    },
+    "conflicting_unused_dimension": {
+      "outcome": "blocked",
+      "rows": 1,
+      "samples": 1,
+      "reason": "Extra rows with repeated customer IDs: 1.",
+      "ms": 0.41
+    },
+    "balanced_cancellation": {
+      "outcome": "blocked",
+      "rows": 2,
+      "samples": 3,
+      "reason": "Extra rows with repeated customer IDs: 1. Orders without a matching customer: 1. Orders matching multiple customer rows: 1.",
+      "ms": 0.45
+    },
+    "duplicate_order": {
+      "outcome": "blocked",
+      "rows": 2,
+      "samples": 1,
+      "reason": "Extra rows with repeated order IDs: 1.",
+      "ms": 0.27
+    },
+    "tab_in_region": {
+      "outcome": "rejected",
+      "rows": null,
+      "samples": 0,
+      "reason": "Customers line 2 contains an unsafe or long field.",
+      "ms": 0.12
+    },
+    "negative_return": {
+      "outcome": "rejected",
+      "rows": null,
+      "samples": 0,
+      "reason": "Orders line 2 contains a negative amount. Separate returns and refunds from this sales-only contract.",
+      "ms": 0.24
+    },
+    "zero_total": {
+      "outcome": "passed",
+      "rows": 1,
+      "samples": 0,
+      "reason": "All checks passed.",
+      "ms": 0.24
+    },
+    "null_sentinel": {
+      "outcome": "blocked",
+      "rows": 1,
+      "samples": 2,
+      "reason": "Orders with blank, NULL, padded or non-NFC identifiers: 1. Customer records with blank, NULL, padded or non-NFC fields: 1.",
+      "ms": 0.24
+    },
+    "fanout_400m": {
+      "outcome": "preview",
+      "rows": 400000000,
+      "samples": 8,
+      "reason": "Extra rows with repeated customer IDs: 19999. Orders matching multiple customer rows: 20000.",
+      "ms": 162.33
+    },
+    "fanout_cents_unsafe": {
+      "outcome": "rejected",
+      "rows": null,
+      "samples": 0,
+      "reason": "Source or join total exceeds the dashboard's exact integer range.",
+      "ms": 103.49
+    }
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "lines": 541909,
+  "negative_qty_lines": 10624,
+  "missing_customer_lines": 135080,
+  "invoice_groups": 25900,
+  "unique_invoices": 25900,
+  "negative_invoice_groups": 3838,
+  "cancelled_invoice_groups": 3836,
+  "sales": 22062,
+  "missing_customer_sales": 3526,
+  "multiple_region_customer_ids": 8,
+  "multiple_region_sales": 50,
+  "sales_unique_orders": 22062,
+  "sales_unknown_or_ambiguous": 3576,
+  "sales_total_pence": 1066668454
+}

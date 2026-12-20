@@ -1,0 +1,7 @@
+## Retail data provenance
+
+Chen, D. (2015). [Online Retail](https://doi.org/10.24432/C5BW33). UCI Machine Learning Repository. [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). [Download](https://archive.ics.uci.edu/static/public/352/online+retail.zip). The archive SHA-256 is f5385cbb54bbebf7196389109c6b0621faab0c304e3702548165e71c84aede8b.
+
+This historical UK retail workbook covers December 1, 2010 through December 9, 2011. In an empty directory run `python -m pip install openpyxl` and `python prepare.py`. The script downloads the source unless retail.zip is present and checks the archive fingerprint.
+
+The derived invoices.csv groups all lines by invoice number, customer ID, country and calendar date. Sum quantity times sterling unit price using decimal arithmetic and round half up to the nearest penny per group. Blank customer IDs stay blank. orders.csv excludes cancellations (invoice numbers prefixed C) and negative totals as the application only supports unsigned amounts. customers.csv contains observed distinct nonblank customer and country pairs from those sales. It is a derived lookup, not an independently maintained customer master. Multiple countries per ID can represent legitimate history. clean_orders.csv and clean_customers.csv include only IDs having a single country. Files using the application header amount_cents store **GBP pence**, with no currency conversion. Use GBP for these invoices. The current runner also exercises all 22,062 eligible sales in a single input.

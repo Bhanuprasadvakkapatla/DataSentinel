@@ -1,0 +1,49 @@
+{
+  "cases": 2456,
+  "observed": {
+    "blocked": 1735,
+    "rejected": 1,
+    "passed": 201,
+    "open": 519
+  },
+  "discrepancies": 0,
+  "replays": 519,
+  "reference_mutations": {
+    "blocked": 865
+  },
+  "controls": {
+    "UCI": 93,
+    "Kraken": 25,
+    "USGS": 55
+  },
+  "missing_pence": 175527664,
+  "extra_pence": 2433877,
+  "new_networks": [
+    [
+      "2026-11-22",
+      [
+        "nm"
+      ],
+      3
+    ],
+    [
+      "2026-11-23",
+      [
+        "se"
+      ],
+      1
+    ]
+  ],
+  "trades_time": [
+    "2026-12-20T00:45:45.545766+00:00",
+    "2026-12-20T05:42:32.969397+00:00"
+  ],
+  "feeds": [
+    5000,
+    10852
+  ],
+  "http": 8,
+  "differential": 1000,
+  "edge_cases": 14,
+  "total": 3478
+}

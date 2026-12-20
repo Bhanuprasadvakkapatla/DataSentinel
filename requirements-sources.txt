@@ -1,0 +1,4 @@
+# Only install drivers required by your deployment. SQLite uses Python's standard library.
+psycopg[binary]>=3.2,<4
+snowflake-connector-python>=3.13,<5
+databricks-sql-connector>=4,<6

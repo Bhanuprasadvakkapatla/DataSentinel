@@ -1,0 +1,13 @@
+{
+  "batches": 250,
+  "orders_per_batch": 20000,
+  "seeded_incidents": 50,
+  "preview_count": 30,
+  "tp": 50,
+  "fp": 0,
+  "tn": 200,
+  "fn": 0,
+  "seconds": 28.127,
+  "median_ms": 106.59,
+  "p95_ms": 151.87
+}

@@ -1,0 +1,91 @@
+[
+  {
+    "case": "baseline",
+    "expected": "passed",
+    "observed": "passed",
+    "run": 1,
+    "http": 200,
+    "delta_cents": 0,
+    "rows": 5000,
+    "failed_checks": []
+  },
+  {
+    "case": "retry with same key",
+    "expected": "reused",
+    "observed": "reused",
+    "run": 1,
+    "http": 200,
+    "delta_cents": 0,
+    "rows": 5000,
+    "failed_checks": []
+  },
+  {
+    "case": "drop one trade",
+    "expected": "blocked",
+    "observed": "blocked",
+    "run": 2,
+    "http": 200,
+    "delta_cents": -488,
+    "rows": 4999,
+    "failed_checks": [
+      "Order count",
+      "Total in minor units",
+      "Missing IDs"
+    ]
+  },
+  {
+    "case": "increase trade by USD 100",
+    "expected": "blocked",
+    "observed": "blocked",
+    "run": 3,
+    "http": 200,
+    "delta_cents": 10000,
+    "rows": 5000,
+    "failed_checks": [
+      "Total in minor units",
+      "Changed amounts"
+    ]
+  },
+  {
+    "case": "replace with different valid pair",
+    "expected": "blocked",
+    "observed": "blocked",
+    "run": 4,
+    "http": 200,
+    "delta_cents": 0,
+    "rows": 5000,
+    "failed_checks": [
+      "Changed assignments"
+    ]
+  },
+  {
+    "case": "mislabel quote",
+    "expected": "blocked",
+    "observed": "blocked",
+    "run": 5,
+    "http": 200,
+    "delta_cents": 0,
+    "rows": 5000,
+    "failed_checks": [
+      "Mapping differences"
+    ]
+  },
+  {
+    "case": "currency mismatch",
+    "expected": "blocked",
+    "observed": "blocked",
+    "run": 6,
+    "http": 200,
+    "delta_cents": 0,
+    "rows": 5000,
+    "failed_checks": [
+      "Currency"
+    ]
+  },
+  {
+    "case": "reuse key with different batch",
+    "expected": "conflict",
+    "observed": "conflict",
+    "http": 409
+  }
+]
