@@ -20,6 +20,7 @@ const icon = (k) =>
   `<svg width="17" height="17" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${paths[k]}"/></svg>`;
 const scenarios = {
   whitespace: 'Padded customer keys',
+  balanced: 'Offsetting join errors',
   duplicate: 'Duplicate customers',
   missing: 'Missing customer',
   schema: 'Schema drift',
@@ -114,6 +115,18 @@ function metrics(r) {
     ) +
     '</div>'
   );
+}
+function joinImpact(report) {
+  const impact = run.join_impact;
+  if (report !== run.before || !impact?.unmatched || !impact.repeated) return '';
+  const title = impact.omitted_cents === impact.extra_cents
+    ? 'The totals match, but the orders do not'
+    : 'The net gap hides errors in both directions';
+  return `<div class="signal problem">
+    <span class="mark">${icon('alert')}</span>
+    <div class="description"><b>${title}</b>
+    <small>Unmatched orders removed ${money(impact.omitted_cents)}. Repeated matches added ${money(impact.extra_cents)}.</small></div>
+    <button class="link" data-tab="samples">See affected orders ${icon('arrow')}</button></div>`;
 }
 function evidence(r) {
   const checks = [...r.checks].sort(
@@ -315,7 +328,7 @@ function paint() {
       '<h1>No runs yet</h1><p>Choose New run to start an investigation.</p>';
   else {
     const report = tab === 'original' ? run.before : run.after || run.before;
-    m.innerHTML = `<div class="heading"><h1>Revenue reconciliation</h1>${badge(run.status)}</div><div class="meta">${rid(run.id)} <code>${e(run.currency || 'USD')}</code> ${run.batch_id ? `<code>Batch ${e(run.batch_id)}</code>` : ''} <span>·</span> ${run.scenario === 'custom' ? e(run.dataset || 'CSV upload') : 'Demo / ' + e(scenarios[run.scenario])} <span>·</span> ${date(run.created_at)}${tab === 'original' ? ' · Original snapshot' : ''}</div>${metrics(report)}${signal()}<div class="grid">${evidence(report)}${analysis()}</div>`;
+    m.innerHTML = `<div class="heading"><h1>Revenue reconciliation</h1>${badge(run.status)}</div><div class="meta">${rid(run.id)} <code>${e(run.currency || 'USD')}</code> ${run.batch_id ? `<code>Batch ${e(run.batch_id)}</code>` : ''} <span>·</span> ${run.scenario === 'custom' ? e(run.dataset || 'CSV upload') : 'Demo / ' + e(scenarios[run.scenario])} <span>·</span> ${date(run.created_at)}${tab === 'original' ? ' · Original snapshot' : ''}</div>${metrics(report)}${joinImpact(report)}${signal()}<div class="grid">${evidence(report)}${analysis()}</div>`;
   }
 }
 const currencies = ['USD', 'GBP', 'EUR'];

@@ -34,6 +34,13 @@ with sync_playwright() as p:
     click('Original')
     click('Audit log')
     click('Run history')
+    scenario('balanced')
+    page.get_by_text('The totals match, but the orders do not').wait_for()
+    assert not page.locator('[data-action="approve"]').count()
+    assert not page.locator('a[href$="/export"]').count()
+    click('See affected orders')
+    for order in ('ORD-001', 'ORD-002', 'ORD-007', 'ORD-008'):
+        page.get_by_text(order,exact=True).wait_for()
     scenario('missing')
     assert not page.locator('[data-action="approve"]').count()
     scenario('custom')

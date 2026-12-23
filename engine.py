@@ -34,7 +34,7 @@ def _csv(header, rows):
 
 
 def demo(scenario):
-    if scenario not in ("clean", "whitespace", "duplicate", "missing", "schema", "spike"):
+    if scenario not in ("clean", "whitespace", "duplicate", "missing", "schema", "spike", "balanced"):
         raise ValueError("Unknown scenario.")
     customers = [(f"C{i:03}", region) for i, region in enumerate(
         ("North", "East", "South", "West", "Central", "Pacific"), 1)]
@@ -45,6 +45,9 @@ def demo(scenario):
             customer += " "
         amount = 300_000_000 if scenario == "spike" and i == 0 else 100_000_000
         orders.append((f"ORD-{i+1:03}", customer, amount))
+    if scenario == "balanced":
+        # Two North orders join twice and two East orders vanish. Totals still match.
+        customers[1] = customers[0]
     if scenario == "duplicate":
         customers.append(customers[0])
     if scenario == "missing":
@@ -172,7 +175,7 @@ def _measure(db, sql, alias, currency):
         ORDER BY order_id, customer_id, amount_cents
     """)
     n = duplicate_orders = missing = fanout = invalid_orders = padded = spikes = 0
-    source = joined = count = 0
+    source = joined = count = omitted = extra = 0
     samples = []
     previous = None
     for oid, key, amount, matches in rows:
@@ -190,6 +193,10 @@ def _measure(db, sql, alias, currency):
         source += amount
         joined += amount * matches
         count += matches
+        if matches == 0:
+            omitted += amount
+        elif matches > 1:
+            extra += amount * (matches - 1)
         if len(samples) < 8:
             issues = []
             if invalid:
@@ -234,7 +241,9 @@ def _measure(db, sql, alias, currency):
 
     report = dict(source_cents=source, joined_cents=joined, source_rows=n,
                   joined_rows=count, checks=checks, samples=samples)
-    return report, reasons, bool(padded), bool(duplicate_keys)
+    return report, reasons, bool(padded), bool(duplicate_keys), dict(
+        omitted_cents=omitted, extra_cents=extra, unmatched=missing, repeated=fanout
+    )
 
 
 def _run(orders, customers, repair, currency, export):
@@ -243,8 +252,8 @@ def _run(orders, customers, repair, currency, export):
     with closing(sqlite3.connect(":memory:")) as db:
         alias = _load(db, orders, customers)
         base_sql = _projection(alias)
-        before, reasons, padded, duplicates = _measure(db, base_sql, alias, currency)
-        result = dict(before=before, preview=None, cause=" ".join(reasons) or "All checks passed.",
+        before, reasons, padded, duplicates, impact = _measure(db, base_sql, alias, currency)
+        result = dict(join_impact=impact, before=before, preview=None, cause=" ".join(reasons) or "All checks passed.",
                       plan="No repair required.", sql=base_sql, lineage=[dict(edge) for edge in LINEAGE])
         if alias:
             result["lineage"][0]["columns"] = "order_id, customer_id, total_cents → amount_cents"
@@ -258,7 +267,7 @@ def _run(orders, customers, repair, currency, export):
                 changes.append("Collapse identical customer rows.")
             if changes:
                 sql = _projection(alias, padded, duplicates)
-                preview, remaining, _, _ = _measure(db, sql, False, currency)
+                preview, remaining, _, _, _ = _measure(db, sql, False, currency)
                 if not remaining:
                     result.update(preview=preview, sql=sql, plan=" ".join(changes))
                     reasons = []

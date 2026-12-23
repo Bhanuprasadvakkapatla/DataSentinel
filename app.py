@@ -12,7 +12,7 @@ import uuid
 import engine, controls, insights, os, hashlib
 
 ROOT = Path(__file__).resolve().parent
-SCENARIOS = {"tamper","deletion","currency","remap","clean", "duplicate", "missing", "whitespace", "schema", "spike"}
+SCENARIOS = {"balanced", "tamper","deletion","currency","remap","clean", "duplicate", "missing", "whitespace", "schema", "spike"}
 
 
 class Conflict(Exception):

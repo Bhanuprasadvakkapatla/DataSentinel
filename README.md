@@ -1,39 +1,91 @@
-# DataSentinel 2.0
-A local reliability console for order-to-customer pipelines. Check incoming records against a separate ledger, catch joins that lose or multiply orders, and preview repairs before releasing verified output.
+# DataSentinel
 
-## Start here
+[![DataSentinel tests and Docker build](https://github.com/Bhanuprasadvakkapatla/DataSentinel/actions/workflows/test.yml/badge.svg)](https://github.com/Bhanuprasadvakkapatla/DataSentinel/actions/workflows/test.yml)
 
-Extract the archive. In the extracted DataSentinel-2.0 folder, run the following with Python 3.11 or newer. The core app only uses the Python standard library.
+DataSentinel checks an order pipeline before its output reaches a revenue dashboard. It shows which orders went missing or appeared more than once, measures the effect on revenue, and holds disputed results for review.
+
+## The problem · A correct total can hide a wrong report
+
+Imagine a sales report built by joining orders to customers to find each customer's region. The query succeeds. The input and output both contain **12 rows worth $12 million**. Finance sees a balanced report.
+
+But the customer table lists one North customer twice and leaves out an East customer. Two North orders count twice. Two East orders disappear. The errors cancel out in the grand total.
+
+| Region | Expected | Reported | Difference |
+| --- | ---: | ---: | ---: |
+| North | $2 million | $4 million | +$2 million |
+| East | $2 million | $0 | −$2 million |
+| Other regions | $8 million | $8 million | $0 |
+| **Total** | **$12 million** | **$12 million** | **$0** |
+
+This synthetic example runs in the app. DataSentinel blocks the export and identifies the four affected orders.
+
+## The idea · Check each order twice
+
+A pipeline can lose data before a query starts or while the query runs. Each failure needs a different check.
+
+1. **Did every expected order arrive unchanged?** Compare the incoming batch with an independent ledger for the same period. Check IDs, amounts, currency, customer assignments and regions. A missing order can be invisible to every check that uses only the incoming batch.
+2. **Did each order join exactly once?** Count customer matches for each order. Zero matches drop revenue. More than one multiplies it. Show omitted and extra amounts separately so the operator can see both even when the net gap is zero.
+
+The first check requires a trusted reference. Without one, DataSentinel labels the run **Join checks only**. Set `DS_REQUIRE_REFERENCE=1` on the server and folder watcher to require reference files for custom submissions.
+
+## The solution · Decide what can be released
+
+| Finding | What DataSentinel does | Operator action |
+| --- | --- | --- |
+| Configured checks pass | Makes the enriched CSV available | Download the verified output |
+| A known correction passes a preview | Shows the proposed SQL and its effect on the stored batch | Approve a replay or reject the proposal |
+| A discrepancy remains | Withholds output and provides a quarantine CSV with diagnostic details | Correct the source and submit a new revision |
+
+Repairs are limited to trimming spaces around customer keys on orders, collapsing identical customer rows and mapping a known column alias. Approval reruns the checks against the stored inputs. The output must match the verified preview. **DataSentinel never edits the source warehouse.** A downstream pipeline should consume only passed or resolved exports.
+
+## Try it locally
+
+The core uses Python 3.11+ and SQLite. No package installation, credentials or cloud services are needed for the demo.
 
 ```sh
+git clone https://github.com/Bhanuprasadvakkapatla/DataSentinel.git
+cd DataSentinel
+python3 demo.py
 python3 app.py --open
 ```
 
-Windows users can run `py -3 app.py --open`. The server opens [localhost:8000](http://localhost:8000). Leave the terminal running. Press Ctrl+C to stop. Use `--port 8080` to change the port or `--db mytest.sqlite3` to create a separate workspace. Use a fresh database for v2. The older release and its measurements are separate. Local files contain plaintext rows and evidence. Use non-sensitive data on a trusted computer. This is a single-operator service without identity or tenant isolation.
+On Windows, use `py -3` in place of `python3`. The terminal walkthrough verifies three scenarios in a temporary database. The last command starts the [local console](http://localhost:8000). Stop it with Ctrl+C.
 
-## Three-minute demonstration
+In the console, choose **New run**, select an input and click **Run inspection**.
 
-1. Open the newest investigation. Four customer keys contain trailing spaces. The SQL join drops $4M of synthetic revenue. Inspect Samples, Lineage, Reference and the SQL preview. Approve the repair and download the verified 12-row output.
-2. Open the first run. Both observed totals match even though an order disappeared. The independent ledger exposes the missing order. Inspect the Reference tab and download the quarantine CSV. A blocked run cannot release an enriched CSV.
-3. Try the new scenarios for altered amounts, customer substitutions and currency discrepancies. Inspect the analysis and audit history.
-4. For a custom example, upload examples/orders.csv and examples/customers.csv with examples/reference_orders.csv and examples/reference_customers.csv. Repeat the identical submission to verify reuse.
-
-A reference must be authoritative and independent in real use. Supplying two copies of the same wrong data cannot establish correctness. Custom uploads without references receive join checks only. Set `DS_REQUIRE_REFERENCE=1` before launching both the server and any folder watcher to reject such uploads. In the included demo, fixtures and altered copies make outcomes reproducible.
-
-## Connect a source
-
-| Workflow | Guide |
+| Input | What to look for |
 | --- | --- |
-| Watch incoming directories or call HTTP | [Architecture and contract](docs/design.md) |
-| Read SQLite, PostgreSQL, Snowflake or Databricks SQL | [Database connectors](docs/sources.md) |
-| Consume bounded Kafka batches | [Streaming](streaming/README.md) |
-| Prepare a dated customer master | [History adapter](docs/asof.md) |
-| Historical alerts, model drafts and Slack or Teams | [Investigation and alerts](docs/insights.md) |
-| Replay the 3,478-case evaluation | [Regression results](regression/README.md) |
+| **Offsetting join errors** | The gap is $0. Choose **See affected orders** to find the two repeated North orders and the two missing East orders. |
+| **Missing source order** | Both observed totals are $11 million. Open **Reference** to see why the ledger expects $12 million. |
+| **Padded customer keys** | The join drops $4 million. Inspect **View SQL**, then select **Approve & replay** → **Confirm approval**. Download the 12 restored rows. |
 
-## Validate the release
+For your own trial, choose **Upload CSV files**. The [examples](examples/) include an order file, a customer file and two reference files. Repeating the same batch ID and identical inputs returns the previous run. Reusing that ID with changed data raises a conflict.
 
-Use an isolated environment with incident webhooks unset. Commands below assume macOS or Linux.
+## How it works
+
+```mermaid
+flowchart TD
+    A[CSV files, SQL snapshots or Kafka batches] --> B[Store batch and check identity]
+    B --> C[Check order matches and reference data]
+    C --> D{Release decision}
+    D -->|Clean| E[Verified CSV]
+    D -->|Unresolved| F[Quarantine report]
+    D -->|Repairable| G[SQL preview]
+    G -->|Approved| H[Replay and verify]
+    H -->|Matches preview| E
+    H -->|Mismatch| I[Withhold output]
+```
+
+- [Architecture and HTTP API](docs/design.md) covers file formats, folder monitoring, batch identity and release decisions.
+- [Database connectors](docs/sources.md) read snapshots from SQLite, PostgreSQL, Snowflake and Databricks SQL. The [customer history adapter](docs/asof.md) selects a dated reference.
+- [Kafka ingestion](streaming/README.md) handles bounded batches and repeated delivery of the same offset.
+- [Monitoring and investigation](docs/insights.md) explains historical alerts, optional Ollama summaries and Slack or Teams notifications. Statistical warnings are advisory. AI summaries cannot approve changes.
+
+## Evidence and limits
+
+The [3,478-case evaluation](regression/README.md) uses frozen retail, market and seismic observations alongside synthetic cases. It blocked **865 of 865** deliberate source changes with reference data supplied. All **519** approved test repairs reproduced the expected rows. These results describe controlled cases. An error shared by both input and reference can still pass.
+
+[One local benchmark](docs/million.json) processed one million synthetic orders and a matching reference in 7.728 seconds through the HTTP response. The timing excludes the export check. Reproduce the checks from the repository root with notification credentials unset.
 
 ```sh
 SENTINEL_LARGE=1 python3 -m unittest discover -v
@@ -41,10 +93,8 @@ python3 regression/run.py
 python3 million_http.py
 ```
 
-The first command runs 50 tests including the optional large case. The second reconstructs public data tests and fault injections. The third posts a million synthetic orders and matching controls to a temporary loopback API and verifies export size and final row. Allow several hundred MB of RAM and disk. [One recorded run](docs/million.json) measured 7.728 seconds for ingestion, reference comparison, persistence and receipt of the POST response. Export verification was timed separately from that measure. The reference file in this load test is a synthetic copy. Timings are machine-dependent.
+The [CI workflow](.github/workflows/test.yml) runs the tests, terminal demo, regression suite, JavaScript syntax check and Docker build on Python 3.11–3.13. For [browser tests](browser_check.py), install Playwright and Chromium and use a disposable database on port 8131.
 
-For the optional UI smoke test install Playwright and Chromium, start a fresh disposable database on port 8131, then run `python3 browser_check.py http://127.0.0.1:8131`. This changes the seeded demo. To build the optional container use `docker build -t datasentinel .` then `docker run --rm -p 127.0.0.1:8000:8000 -v sentinel-data:/data datasentinel`. The Docker build and GitHub Actions workflow have not been executed here.
+**Deployment scope.** This is a single-operator application. It stores plaintext inputs and evidence locally. Keep it on a trusted machine with non-sensitive data. The sales contract supports USD, GBP and EUR in separate batches. It excludes signed returns. Local PostgreSQL, SQLite, Kafka and Chromium were exercised. Snowflake and Databricks still need live account verification. Model and webhook tests used mocks.
 
-## Verification boundary
-
-Local Kafka 3.9.1, PostgreSQL 16.2, SQLite and Chromium were exercised. PostgreSQL testing used a temporary database and SQLite reference. Two Kafka groups consumed three synthetic envelopes each and created three durable runs. The regression datasets are frozen observations from the preceding test cycle. The Ollama model call, Slack and Teams transports were tested with mocks. No real notifications were sent. Snowflake and Databricks SQL need live credentials and remain unverified. Statistical warnings are advisory. Generated text cannot run SQL or approve a change. No public service is provisioned.
+For an optional local container, run `docker build -t datasentinel .` and `docker run --rm -p 127.0.0.1:8000:8000 -v sentinel-data:/data datasentinel`.

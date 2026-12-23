@@ -14,6 +14,7 @@ jobs:
         with:
           python-version: ${{ matrix.python }}
       - run: python -m unittest discover -v
+      - run: python demo.py
       - run: python regression/run.py
       - run: node --check static/app.js
       - run: docker build -t sentinel .
